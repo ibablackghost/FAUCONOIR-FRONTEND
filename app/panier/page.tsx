@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
+import { BrandLoader } from "@/components/brand/BrandLoader";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { useCart } from "@/components/cart/CartProvider";
 import { Footer } from "@/components/layout/Footer";
@@ -29,7 +30,9 @@ export default function PanierPage() {
         <div className="mt-10 grid gap-10 lg:grid-cols-[1.5fr_0.7fr]">
           <section className="space-y-6">
             {loading && !cart ? (
-              <p className="text-sm text-muted">Chargement…</p>
+              <div className="flex justify-center py-20">
+                <BrandLoader />
+              </div>
             ) : items.length === 0 ? (
               <div className="py-16 text-center">
                 <p className="text-sm text-muted">Votre panier est vide.</p>

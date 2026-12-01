@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { BrandLoader } from "@/components/brand/BrandLoader";
 import {
   decodeHtmlEntities,
   formatWooPrice,
@@ -55,7 +56,9 @@ export function CartDrawer() {
 
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
               {loading && !cart ? (
-                <p className="text-sm text-muted">Chargement…</p>
+                <div className="flex justify-center py-16">
+                  <BrandLoader />
+                </div>
               ) : items.length === 0 ? (
                 <div className="py-12 text-center">
                   <p className="text-sm text-muted">Votre panier est vide.</p>

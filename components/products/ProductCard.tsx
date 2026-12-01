@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type MouseEvent } from "react";
@@ -79,18 +80,25 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           ) : null}
 
-          <div className="absolute inset-x-0 bottom-0 p-3 opacity-0 transition duration-300 group-hover:opacity-100 max-sm:opacity-100">
+          <div className="absolute inset-x-0 bottom-0 p-1 opacity-0 transition duration-300 group-hover:opacity-100 max-sm:opacity-100 sm:p-1.5">
             <button
               type="button"
               disabled={!canBuy || pending}
               onClick={onAdd}
-              className="flex w-full items-center justify-center bg-ink px-3 py-3 text-[10px] font-medium tracking-[0.16em] text-white uppercase transition hover:bg-[#c4a574] hover:text-ink disabled:cursor-not-allowed disabled:bg-ink/40"
+              aria-label={
+                pending
+                  ? "Ajout en cours"
+                  : canBuy
+                    ? "Ajouter au panier"
+                    : "Indisponible"
+              }
+              className="flex w-full items-center justify-center bg-ink py-1 text-white transition hover:bg-[#c4a574] hover:text-ink disabled:cursor-not-allowed disabled:bg-ink/40 sm:py-1.5"
             >
-              {pending
-                ? "Ajout…"
-                : canBuy
-                  ? "Ajouter au panier"
-                  : "Indisponible"}
+              {pending ? (
+                <Loader2 className="h-3 w-3 animate-spin sm:h-3.5 sm:w-3.5" strokeWidth={1.75} />
+              ) : (
+                <ShoppingBag className="h-3 w-3 sm:h-3.5 sm:w-3.5" strokeWidth={1.75} />
+              )}
             </button>
           </div>
         </div>

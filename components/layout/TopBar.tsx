@@ -23,7 +23,7 @@ export function TopBar() {
       <div className="mx-auto flex h-9 max-w-[1400px] items-center justify-center px-4">
         <p
           key={index}
-          className="topbar-msg text-[10px] font-medium tracking-[0.16em] text-ink uppercase sm:text-[11px]"
+          className="topbar-msg truncate text-center text-[9px] font-medium tracking-[0.14em] text-ink uppercase sm:text-[11px] sm:tracking-[0.16em]"
         >
           {MESSAGES[index]}
         </p>

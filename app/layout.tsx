@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Jost } from "next/font/google";
 import { CartProvider } from "@/components/cart/CartProvider";
+import { SplashLoader } from "@/components/layout/SplashLoader";
 import "./globals.css";
 
 const jost = Jost({
@@ -23,7 +24,10 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${jost.variable} h-full antialiased`}>
       <body className="min-h-full bg-bg font-sans text-ink">
-        <CartProvider>{children}</CartProvider>
+        <CartProvider>
+          <SplashLoader />
+          {children}
+        </CartProvider>
       </body>
     </html>
   );
