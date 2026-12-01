@@ -20,3 +20,14 @@ Ouvre [http://localhost:3000](http://localhost:3000).
 ## Parcours
 
 Accueil · Boutique · Fiche produit · Panier · Checkout · Compte
+
+## Paiement UnitechPay
+
+Le checkout headless utilise le gateway Woo **`unitechpay_gateway`**.
+
+1. Installe / active le plugin **UnitechPay** sur WordPress  
+2. WooCommerce → Réglages → Paiements → UnitechPay : colle ta clé API  
+3. Configure le **webhook** affiché sur [pay.unitech.sn](https://pay.unitech.sn)  
+4. Devise boutique = **XOF**
+
+Le front envoie Wave / Orange QR / Max It + numéro, puis redirige vers l’URL de paiement renvoyée par Woo.

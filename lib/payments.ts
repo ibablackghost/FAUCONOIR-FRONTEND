@@ -1,0 +1,46 @@
+import {
+  UNITECHPAY_GATEWAY_ID,
+  UNITECHPAY_SN_METHODS,
+  buildUnitechPayPaymentData,
+  type UnitechPayMethod,
+} from "@/lib/unitechpay";
+
+export type CheckoutGatewayId = typeof UNITECHPAY_GATEWAY_ID | "cod" | string;
+
+export type GatewayOption = {
+  id: CheckoutGatewayId;
+  title: string;
+  description: string;
+};
+
+const GATEWAY_META: Record<string, Omit<GatewayOption, "id">> = {
+  [UNITECHPAY_GATEWAY_ID]: {
+    title: "Mobile Money (UnitechPay)",
+    description: "Wave, Orange Money / Max It — paiement sécurisé.",
+  },
+  cod: {
+    title: "Paiement à la livraison",
+    description: "Payez en espèces à la réception de votre commande.",
+  },
+  bacs: {
+    title: "Virement bancaire",
+    description: "Payez par virement. La commande part après réception des fonds.",
+  },
+  cheque: {
+    title: "Chèque",
+    description: "Envoyez un chèque à l’adresse indiquée après commande.",
+  },
+};
+
+export function listAvailableGateways(
+  paymentMethods: string[] | undefined,
+): GatewayOption[] {
+  return (paymentMethods ?? []).map((id) => ({
+    id,
+    title: GATEWAY_META[id]?.title ?? id,
+    description: GATEWAY_META[id]?.description ?? "Moyen de paiement WooCommerce.",
+  }));
+}
+
+export { UNITECHPAY_GATEWAY_ID, UNITECHPAY_SN_METHODS, buildUnitechPayPaymentData };
+export type { UnitechPayMethod };

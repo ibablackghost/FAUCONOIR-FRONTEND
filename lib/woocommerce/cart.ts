@@ -95,6 +95,8 @@ export async function removeCartItem(key: string): Promise<WooCart> {
   );
 }
 
+export type CheckoutPaymentData = { key: string; value: string };
+
 export type CheckoutPayload = {
   billing_address: {
     first_name: string;
@@ -109,12 +111,27 @@ export type CheckoutPayload = {
   };
   shipping_address?: CheckoutPayload["billing_address"];
   payment_method?: string;
+  payment_data?: CheckoutPaymentData[];
   customer_note?: string;
 };
 
-export async function checkout(payload: CheckoutPayload) {
+export type CheckoutResult = {
+  order_id: number;
+  order_key?: string;
+  status?: string;
+  customer_note?: string;
+  payment_result?: {
+    payment_status?: string;
+    payment_details?: { key: string; value: string }[];
+    redirect_url?: string;
+  };
+};
+
+export async function checkout(
+  payload: CheckoutPayload,
+): Promise<CheckoutResult> {
   return withSession((session) =>
-    wooCartFetch("/checkout", {
+    wooCartFetch<CheckoutResult>("/checkout", {
       method: "POST",
       cartToken: session.cartToken,
       nonce: session.nonce,
