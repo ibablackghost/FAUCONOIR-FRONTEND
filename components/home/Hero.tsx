@@ -30,20 +30,12 @@ export function Hero({ href = "/boutique" }: HeroProps) {
       </motion.div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/40" />
 
-      <div className="relative z-10 flex h-full flex-col items-center justify-end px-4 pb-20 text-center text-white sm:pb-28">
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="text-[11px] font-medium tracking-[0.28em] text-[#c4a574] uppercase"
-        >
-          Sénégal · Mali · Côte d&apos;Ivoire
-        </motion.p>
+      <div className="relative z-10 flex h-full flex-col items-center justify-end px-4 pb-10 text-center text-white sm:pb-14">
         <motion.h1
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.65, ease: "easeOut" }}
-          className="mt-5 max-w-5xl text-[clamp(2.4rem,7vw,5rem)] font-medium leading-[0.98] tracking-[0.06em] uppercase"
+          transition={{ duration: 0.65, ease: "easeOut" }}
+          className="max-w-5xl text-[clamp(2.4rem,7vw,5rem)] font-medium leading-[0.98] tracking-[0.06em] uppercase"
         >
           Une culture.
           <br />
@@ -52,7 +44,7 @@ export function Hero({ href = "/boutique" }: HeroProps) {
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.22, duration: 0.55 }}
+          transition={{ delay: 0.12, duration: 0.55 }}
           className="mt-6 max-w-lg text-sm font-light leading-relaxed text-white/88 sm:text-[15px]"
         >
           L&apos;ensemble FAUCONOIR : pensé pour ceux qui s&apos;entraînent avec
@@ -61,7 +53,7 @@ export function Hero({ href = "/boutique" }: HeroProps) {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.34, duration: 0.5 }}
+          transition={{ delay: 0.24, duration: 0.5 }}
           className="mt-10 flex flex-col items-center gap-5 sm:flex-row sm:gap-8"
         >
           <Link

@@ -65,10 +65,7 @@ export default async function BoutiquePage({ searchParams }: BoutiquePageProps) 
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/20 to-black/25" />
         <div className="absolute inset-0 flex items-end">
           <div className="mx-auto w-full max-w-[1400px] px-4 pb-10 sm:px-8">
-            <p className="text-[11px] font-medium tracking-[0.28em] text-[#c4a574] uppercase">
-              Sénégal · Mali · Côte d&apos;Ivoire
-            </p>
-            <h1 className="mt-2 text-4xl font-medium tracking-[0.1em] text-white uppercase sm:text-5xl">
+            <h1 className="text-4xl font-medium tracking-[0.1em] text-white uppercase sm:text-5xl">
               Boutique
             </h1>
             <p className="mt-3 max-w-md text-sm text-white/75">

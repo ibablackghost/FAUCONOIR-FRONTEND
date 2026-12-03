@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 
 const MESSAGES = [
-  "Sénégal · Mali · Côte d'Ivoire",
   "Une culture. Un héritage. — FAUCONOIR",
   "Inspiré du faucon. Forgé par l'héritage Dozo.",
 ];

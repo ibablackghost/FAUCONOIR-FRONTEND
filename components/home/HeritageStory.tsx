@@ -14,10 +14,7 @@ export function HeritageStory() {
             }}
           />
           <div className="relative flex h-full flex-col justify-end p-8 sm:p-12 lg:p-16">
-            <p className="text-[11px] font-medium tracking-[0.28em] text-[#c4a574] uppercase">
-              Sénégal · Mali · Côte d&apos;Ivoire
-            </p>
-            <h2 className="mt-4 max-w-md text-3xl font-medium leading-tight tracking-wide uppercase sm:text-4xl">
+            <h2 className="max-w-md text-3xl font-medium leading-tight tracking-wide uppercase sm:text-4xl">
               Une culture.
               <br />
               Un héritage.
