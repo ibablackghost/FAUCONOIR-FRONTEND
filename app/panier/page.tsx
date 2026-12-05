@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { BrandLoader } from "@/components/brand/BrandLoader";
 import { CartDrawer } from "@/components/cart/CartDrawer";
+import { CartQtyControls } from "@/components/cart/CartQtyControls";
 import { useCart } from "@/components/cart/CartProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -15,7 +16,7 @@ import {
 } from "@/lib/woocommerce/format";
 
 export default function PanierPage() {
-  const { cart, loading, updateItem, removeItem } = useCart();
+  const { cart, loading, updateItem, removeItem, error } = useCart();
   const items = cart?.items ?? [];
 
   return (
@@ -26,6 +27,12 @@ export default function PanierPage() {
         <h1 className="text-2xl font-medium tracking-[0.12em] uppercase sm:text-3xl">
           Panier
         </h1>
+
+        {error ? (
+          <p className="mt-6 border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+            {error}
+          </p>
+        ) : null}
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[1.5fr_0.7fr]">
           <section className="space-y-6">
@@ -44,6 +51,8 @@ export default function PanierPage() {
               items.map((item) => {
                 const name = decodeHtmlEntities(item.name);
                 const image = item.images[0];
+                const atMax =
+                  item.quantity >= (item.quantity_limits?.maximum ?? 99);
                 return (
                   <div
                     key={item.key}
@@ -68,38 +77,26 @@ export default function PanierPage() {
                         {formatWooPrice(item.prices)}
                       </p>
                       <div className="mt-4 flex items-center justify-between">
-                        <div className="flex items-center gap-3 border border-line px-2 py-1">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void updateItem(
-                                item.key,
-                                Math.max(1, item.quantity - 1),
-                              )
-                            }
-                          >
-                            <Minus className="h-3 w-3" />
-                          </button>
-                          <span className="min-w-4 text-center text-xs">
-                            {item.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void updateItem(item.key, item.quantity + 1)
-                            }
-                          >
-                            <Plus className="h-3 w-3" />
-                          </button>
-                        </div>
+                        <CartQtyControls
+                          item={item}
+                          disabled={loading}
+                          onChange={(qty) => void updateItem(item.key, qty)}
+                        />
                         <button
                           type="button"
                           onClick={() => void removeItem(item.key)}
                           className="text-muted hover:text-danger"
+                          aria-label="Retirer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
+                      {atMax ? (
+                        <p className="mt-2 text-[11px] text-muted">
+                          Stock max atteint (
+                          {item.quantity_limits?.maximum ?? item.quantity})
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                 );

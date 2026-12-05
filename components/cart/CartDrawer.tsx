@@ -1,10 +1,11 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Minus, Plus, Trash2, X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { BrandLoader } from "@/components/brand/BrandLoader";
+import { CartQtyControls } from "@/components/cart/CartQtyControls";
 import {
   decodeHtmlEntities,
   formatWooPrice,
@@ -12,7 +13,8 @@ import {
 import { useCart } from "./CartProvider";
 
 export function CartDrawer() {
-  const { cart, open, setOpen, updateItem, removeItem, loading } = useCart();
+  const { cart, open, setOpen, updateItem, removeItem, loading, error } =
+    useCart();
   const items = cart?.items ?? [];
 
   return (
@@ -55,6 +57,11 @@ export function CartDrawer() {
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+              {error ? (
+                <p className="border border-danger/30 bg-danger/5 px-3 py-2 text-xs text-danger">
+                  {error}
+                </p>
+              ) : null}
               {loading && !cart ? (
                 <div className="flex justify-center py-16">
                   <BrandLoader />
@@ -74,6 +81,8 @@ export function CartDrawer() {
                 items.map((item) => {
                   const image = item.images[0];
                   const name = decodeHtmlEntities(item.name);
+                  const atMax =
+                    item.quantity >= (item.quantity_limits?.maximum ?? 99);
                   return (
                     <div key={item.key} className="flex gap-4">
                       <div className="relative h-28 w-20 shrink-0 bg-bg-soft">
@@ -93,32 +102,11 @@ export function CartDrawer() {
                           {formatWooPrice(item.prices)}
                         </p>
                         <div className="mt-3 flex items-center justify-between">
-                          <div className="flex items-center gap-3 border border-line px-2 py-1">
-                            <button
-                              type="button"
-                              aria-label="Diminuer"
-                              onClick={() =>
-                                void updateItem(
-                                  item.key,
-                                  Math.max(1, item.quantity - 1),
-                                )
-                              }
-                            >
-                              <Minus className="h-3 w-3" />
-                            </button>
-                            <span className="min-w-4 text-center text-xs">
-                              {item.quantity}
-                            </span>
-                            <button
-                              type="button"
-                              aria-label="Augmenter"
-                              onClick={() =>
-                                void updateItem(item.key, item.quantity + 1)
-                              }
-                            >
-                              <Plus className="h-3 w-3" />
-                            </button>
-                          </div>
+                          <CartQtyControls
+                            item={item}
+                            disabled={loading}
+                            onChange={(qty) => void updateItem(item.key, qty)}
+                          />
                           <button
                             type="button"
                             aria-label="Retirer"
@@ -128,6 +116,11 @@ export function CartDrawer() {
                             <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
+                        {atMax ? (
+                          <p className="mt-2 text-[11px] text-muted">
+                            Stock max atteint
+                          </p>
+                        ) : null}
                       </div>
                     </div>
                   );
