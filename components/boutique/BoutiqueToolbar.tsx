@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 type BoutiqueToolbarProps = {
   total: number;
@@ -16,8 +16,20 @@ export function BoutiqueToolbar({
 }: BoutiqueToolbarProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const urlQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(urlQuery);
   const sort = searchParams.get("tri") ?? "nouveautes";
+
+  useEffect(() => {
+    setQuery(urlQuery);
+  }, [urlQuery]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash === "#boutique-search") {
+      document.getElementById("boutique-search")?.focus();
+    }
+  }, []);
 
   const filters = [
     { slug: "", label: "Tout" },
@@ -40,7 +52,9 @@ export function BoutiqueToolbar({
     if (q.trim()) params.set("q", q.trim());
     if (categorie) params.set("categorie", categorie);
     if (tri && tri !== "nouveautes") params.set("tri", tri);
-    router.push(`/boutique${params.toString() ? `?${params}` : ""}`);
+    const href = `/boutique${params.toString() ? `?${params}` : ""}`;
+    router.push(href);
+    router.refresh();
   }
 
   function onSubmit(event: FormEvent) {
@@ -69,12 +83,14 @@ export function BoutiqueToolbar({
           className="flex w-full max-w-md items-center border-b border-ink"
         >
           <input
+            id="boutique-search"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Rechercher un article"
             className="w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted"
             aria-label="Rechercher"
+            autoComplete="off"
           />
           <button
             type="submit"

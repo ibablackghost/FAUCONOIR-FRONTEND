@@ -3,16 +3,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { CountryFlag } from "@/components/brand/CountryFlag";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { useCart } from "@/components/cart/CartProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { TopBar } from "@/components/layout/TopBar";
 import {
+  UNITECHPAY_COUNTRIES,
   UNITECHPAY_GATEWAY_ID,
   UNITECHPAY_SN_METHODS,
   buildUnitechPayPaymentData,
   listAvailableGateways,
+  type UnitechPayCountryCode,
 } from "@/lib/payments";
 import {
   decodeHtmlEntities,
@@ -31,9 +34,15 @@ export default function CheckoutPage() {
   const [success, setSuccess] = useState(false);
   const [gateway, setGateway] = useState<string>("");
   const [mmMethod, setMmMethod] = useState(UNITECHPAY_SN_METHODS[0].value);
+  const [phoneCountry, setPhoneCountry] =
+    useState<UnitechPayCountryCode>("SN");
   const [phoneLocal, setPhoneLocal] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const items = cart?.items ?? [];
+
+  const selectedCountry =
+    UNITECHPAY_COUNTRIES.find((c) => c.code === phoneCountry) ??
+    UNITECHPAY_COUNTRIES[0];
 
   const gateways = useMemo(
     () => listAvailableGateways(cart?.payment_methods),
@@ -106,7 +115,7 @@ export default function CheckoutPage() {
           payment_data: isUnitech
             ? buildUnitechPayPaymentData({
                 method: selectedMm.value,
-                country: "SN",
+                country: phoneCountry,
                 phoneLocal: mmPhone,
               })
             : undefined,
@@ -370,15 +379,40 @@ export default function CheckoutPage() {
                         >
                           Numéro Mobile Money
                         </label>
-                        <div className="mt-2 flex border border-line">
-                          <span className="flex items-center bg-bg-soft px-3 text-sm text-muted">
-                            +221
-                          </span>
+                        <div className="mt-2 flex max-w-[340px] items-stretch gap-2">
+                          <div className="relative flex shrink-0 items-center gap-2 border border-line bg-bg-soft px-2.5">
+                            <CountryFlag
+                              code={selectedCountry.code}
+                              size={22}
+                            />
+                            <select
+                              aria-label="Pays du numéro"
+                              value={phoneCountry}
+                              onChange={(e) =>
+                                setPhoneCountry(
+                                  e.target.value as UnitechPayCountryCode,
+                                )
+                              }
+                              className="min-w-[6.5rem] cursor-pointer appearance-none bg-transparent py-3 pr-4 text-sm font-medium text-ink outline-none"
+                            >
+                              {UNITECHPAY_COUNTRIES.map((country) => (
+                                <option key={country.code} value={country.code}>
+                                  {country.label}
+                                </option>
+                              ))}
+                            </select>
+                            <span
+                              aria-hidden
+                              className="pointer-events-none absolute right-2 text-[9px] text-ink"
+                            >
+                              ▾
+                            </span>
+                          </div>
                           <input
                             id="mm-phone"
                             inputMode="numeric"
                             placeholder="77 000 00 00"
-                            className="w-full bg-white px-4 py-3 text-sm outline-none"
+                            className="min-w-0 flex-1 border border-line bg-white px-3 py-3 text-sm outline-none"
                             value={phoneLocal}
                             onChange={(e) => setPhoneLocal(e.target.value)}
                             required

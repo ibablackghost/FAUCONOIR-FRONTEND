@@ -12,16 +12,17 @@ export async function wooFetch<T>(
   path: string,
   init?: RequestInit & { revalidate?: number },
 ): Promise<T> {
-  const { revalidate = DEFAULT_REVALIDATE, ...requestInit } = init ?? {};
+  const { revalidate = DEFAULT_REVALIDATE, cache, ...requestInit } = init ?? {};
   const url = `${getWooBaseUrl()}/wp-json/wc/store/v1${path}`;
 
   const response = await fetch(url, {
     ...requestInit,
+    cache,
     headers: {
       Accept: "application/json",
       ...(requestInit.headers ?? {}),
     },
-    next: { revalidate },
+    ...(cache === "no-store" ? {} : { next: { revalidate } }),
   });
 
   if (!response.ok) {

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 6" role="img" aria-label="Drapeau du Sénégal">
+  <rect width="3" height="6" x="0" fill="#00853F"/>
+  <rect width="3" height="6" x="3" fill="#FDEF42"/>
+  <rect width="3" height="6" x="6" fill="#E31B23"/>
+  <polygon points="4.5,1.7 4.82,2.7 5.88,2.7 5.03,3.32 5.35,4.32 4.5,3.7 3.65,4.32 3.97,3.32 3.12,2.7 4.18,2.7" fill="#00853F"/>
+</svg>

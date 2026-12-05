@@ -34,6 +34,20 @@ export const UNITECHPAY_SN_METHODS: UnitechPayMethod[] = [
   },
 ];
 
+export const UNITECHPAY_COUNTRIES = [
+  { code: "SN", dial: "221", label: "Sénégal", flagSrc: "/brand/flag-sn.svg" },
+  { code: "CI", dial: "225", label: "Côte d'Ivoire", flagSrc: "/brand/flag-ci.svg" },
+] as const;
+
+export type UnitechPayCountryCode = (typeof UNITECHPAY_COUNTRIES)[number]["code"];
+
+export function dialCodeForCountry(country: string): string {
+  const found = UNITECHPAY_COUNTRIES.find(
+    (c) => c.code === country.toUpperCase(),
+  );
+  return found?.dial ?? "221";
+}
+
 export function buildUnitechPayPaymentData(input: {
   method: string;
   country?: string;
@@ -42,8 +56,8 @@ export function buildUnitechPayPaymentData(input: {
 }): { key: string; value: string }[] {
   const country = (input.country || "SN").toUpperCase();
   const local = (input.phoneLocal || "").replace(/\D/g, "");
-  const dial = country === "SN" ? "221" : "";
-  const composed = local && dial ? `+${dial}${local}` : local ? `+${local}` : "";
+  const dial = dialCodeForCountry(country);
+  const composed = local ? `+${dial}${local}` : "";
 
   return [
     { key: "unitechpay_payment_method", value: input.method },

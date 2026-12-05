@@ -1,7 +1,9 @@
 import {
+  UNITECHPAY_COUNTRIES,
   UNITECHPAY_GATEWAY_ID,
   UNITECHPAY_SN_METHODS,
   buildUnitechPayPaymentData,
+  type UnitechPayCountryCode,
   type UnitechPayMethod,
 } from "@/lib/unitechpay";
 
@@ -42,5 +44,10 @@ export function listAvailableGateways(
   }));
 }
 
-export { UNITECHPAY_GATEWAY_ID, UNITECHPAY_SN_METHODS, buildUnitechPayPaymentData };
-export type { UnitechPayMethod };
+export {
+  UNITECHPAY_COUNTRIES,
+  UNITECHPAY_GATEWAY_ID,
+  UNITECHPAY_SN_METHODS,
+  buildUnitechPayPaymentData,
+};
+export type { UnitechPayCountryCode, UnitechPayMethod };

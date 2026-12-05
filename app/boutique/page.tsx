@@ -3,9 +3,15 @@ import { Suspense } from "react";
 import { BoutiqueToolbar } from "@/components/boutique/BoutiqueToolbar";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { ProductCard } from "@/components/products/ProductCard";
+import {
+  decodeHtmlEntities,
+  stripHtml,
+} from "@/lib/woocommerce/format";
 import { getCategories } from "@/lib/woocommerce/categories";
 import { getProducts } from "@/lib/woocommerce/products";
 import type { GetProductsParams, WooProduct } from "@/lib/woocommerce/types";
+
+export const dynamic = "force-dynamic";
 
 type BoutiquePageProps = {
   searchParams: Promise<{
@@ -28,6 +34,23 @@ function sortParams(tri?: string): Pick<GetProductsParams, "orderby" | "order"> 
   }
 }
 
+function matchesQuery(product: WooProduct, query: string): boolean {
+  const q = query.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const haystack = [
+    decodeHtmlEntities(product.name),
+    product.slug,
+    stripHtml(product.short_description || ""),
+    stripHtml(product.description || ""),
+    ...(product.categories?.map((c) => c.name) ?? []),
+  ]
+    .join(" ")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+
+  return q.split(/\s+/).filter(Boolean).every((term) => haystack.includes(term));
+}
+
 export default async function BoutiquePage({ searchParams }: BoutiquePageProps) {
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
@@ -42,11 +65,27 @@ export default async function BoutiquePage({ searchParams }: BoutiquePageProps) 
     categories = await getCategories();
     const category = categories.find((c) => c.slug === categorySlug);
     products = await getProducts({
-      perPage: 24,
+      perPage: 100,
+      // Woo search + orderby prix est parfois capricieux : on filtre aussi côté app
       search: query || undefined,
       category: category?.id,
       ...sortParams(tri),
     });
+
+    if (query) {
+      const local = products.filter((p) => matchesQuery(p, query));
+      if (local.length > 0) {
+        products = local;
+      } else {
+        // Fallback si l'API search ne renvoie rien d'utile
+        const all = await getProducts({
+          perPage: 100,
+          category: category?.id,
+          ...sortParams(tri),
+        });
+        products = all.filter((p) => matchesQuery(p, query));
+      }
+    }
   } catch {
     error = "unavailable";
   }
@@ -94,7 +133,8 @@ export default async function BoutiquePage({ searchParams }: BoutiquePageProps) 
             </p>
           ) : products.length === 0 ? (
             <p className="py-20 text-center text-sm text-muted">
-              Aucun article trouvé.
+              Aucun article trouvé
+              {query ? ` pour « ${query} »` : ""}.
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-x-3 gap-y-12 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">

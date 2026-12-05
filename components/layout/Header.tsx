@@ -45,7 +45,7 @@ export function Header() {
 
         <div className="flex w-[88px] shrink-0 items-center justify-end">
           <Link
-            href="/boutique"
+            href="/boutique#boutique-search"
             aria-label="Rechercher"
             className="flex h-10 w-8 items-center justify-center"
           >
@@ -93,7 +93,7 @@ export function Header() {
 
         <div className="flex h-full items-center justify-end gap-2">
           <Link
-            href="/boutique"
+            href="/boutique#boutique-search"
             aria-label="Rechercher"
             className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5"
           >

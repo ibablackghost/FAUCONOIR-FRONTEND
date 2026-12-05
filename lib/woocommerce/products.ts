@@ -13,7 +13,9 @@ export async function getProducts(
   if (params.orderby) search.set("orderby", params.orderby);
   if (params.order) search.set("order", params.order);
 
-  return wooFetch<WooProduct[]>(`/products?${search.toString()}`);
+  return wooFetch<WooProduct[]>(`/products?${search.toString()}`, {
+    cache: "no-store",
+  });
 }
 
 export async function getProductBySlug(slug: string): Promise<WooProduct | null> {
