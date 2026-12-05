@@ -67,8 +67,19 @@ export async function wooCartFetch<T>(
       const errorBody = (await response.json()) as {
         message?: string;
         code?: string;
+        data?: {
+          params?: Record<string, string>;
+          details?: Record<string, { message?: string }>;
+        };
       };
       message = errorBody.message || message;
+      const details = errorBody.data?.details;
+      if (details) {
+        const parts = Object.values(details)
+          .map((d) => d?.message)
+          .filter(Boolean);
+        if (parts.length) message = `${message} — ${parts.join(" · ")}`;
+      }
     } catch {
       // ignore parse errors
     }

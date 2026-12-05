@@ -1,6 +1,15 @@
 import { cookies } from "next/headers";
+import type {
+  CheckoutBillingAddress,
+  CheckoutShippingAddress,
+} from "./checkout-address";
 import { wooCartFetch } from "./client";
 import type { WooCart } from "./types";
+
+export type {
+  CheckoutBillingAddress,
+  CheckoutShippingAddress,
+} from "./checkout-address";
 
 export const CART_TOKEN_COOKIE = "woo_cart_token";
 export const CART_NONCE_COOKIE = "woo_cart_nonce";
@@ -98,18 +107,8 @@ export async function removeCartItem(key: string): Promise<WooCart> {
 export type CheckoutPaymentData = { key: string; value: string };
 
 export type CheckoutPayload = {
-  billing_address: {
-    first_name: string;
-    last_name: string;
-    address_1: string;
-    city: string;
-    postcode: string;
-    country: string;
-    email: string;
-    phone?: string;
-    state?: string;
-  };
-  shipping_address?: CheckoutPayload["billing_address"];
+  billing_address: CheckoutBillingAddress;
+  shipping_address?: CheckoutShippingAddress;
   payment_method?: string;
   payment_data?: CheckoutPaymentData[];
   customer_note?: string;

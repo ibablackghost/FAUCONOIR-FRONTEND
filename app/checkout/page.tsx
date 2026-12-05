@@ -18,6 +18,8 @@ import {
   decodeHtmlEntities,
   formatWooPrice,
 } from "@/lib/woocommerce/format";
+import { resolveCheckoutReturnUrl } from "@/lib/checkout-return";
+import { toCheckoutAddresses } from "@/lib/woocommerce/checkout-address";
 
 const fieldClass =
   "w-full border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink";
@@ -69,28 +71,29 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (
-      isUnitech &&
-      selectedMm.needsPhone &&
-      phoneLocal.replace(/\D/g, "").length < 9
-    ) {
+    const billingPhone = contactPhone.trim();
+    if (billingPhone.replace(/\D/g, "").length < 9) {
+      setMessage("Saisis un numéro de téléphone valide (9 chiffres, ex. 77…).");
+      setPending(false);
+      return;
+    }
+
+    const mmPhone =
+      phoneLocal.replace(/\D/g, "").length >= 9 ? phoneLocal : billingPhone;
+
+    if (isUnitech && selectedMm.needsPhone && mmPhone.replace(/\D/g, "").length < 9) {
       setMessage("Saisis un numéro Mobile Money valide (9 chiffres, ex. 77…).");
       setPending(false);
       return;
     }
 
-    const billingPhone = contactPhone || phoneLocal;
-    const billing_address = {
+    const { billing_address, shipping_address } = toCheckoutAddresses({
       first_name: String(form.get("first_name") || ""),
       last_name: String(form.get("last_name") || ""),
       address_1: String(form.get("address_1") || ""),
-      city: String(form.get("city") || ""),
-      postcode: String(form.get("postcode") || ""),
-      country: String(form.get("country") || "SN"),
       email: String(form.get("email") || ""),
       phone: billingPhone,
-      state: String(form.get("state") || ""),
-    };
+    });
 
     try {
       const response = await fetch("/api/checkout", {
@@ -98,58 +101,57 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           billing_address,
-          shipping_address: billing_address,
+          shipping_address,
           payment_method: gateway,
           payment_data: isUnitech
             ? buildUnitechPayPaymentData({
                 method: selectedMm.value,
                 country: "SN",
-                phoneLocal,
+                phoneLocal: mmPhone,
               })
             : undefined,
-          customer_note: String(form.get("note") || ""),
         }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Checkout échoué");
 
-      const redirect =
+      const rawRedirect =
         data.payment_result?.redirect_url || data.redirect_url || null;
 
       await refresh();
 
-      if (typeof redirect === "string" && redirect.startsWith("http")) {
-        window.location.assign(redirect);
+      const status = isUnitech ? "pending" : "success";
+      const nextUrl = resolveCheckoutReturnUrl({
+        redirectUrl: rawRedirect,
+        orderId: data.order_id,
+        status,
+      });
+
+      // Paiement externe (Wave/OM) uniquement si ce n'est pas la page Woo
+      if (
+        typeof nextUrl === "string" &&
+        nextUrl.startsWith("http") &&
+        !nextUrl.includes(window.location.host)
+      ) {
+        window.location.assign(nextUrl);
         return;
       }
 
       setSuccess(true);
-      if (isUnitech) {
-        setMessage(
-          data.order_id
+      setMessage(
+        isUnitech
+          ? data.order_id
             ? `Commande #${data.order_id} créée. Confirme le paiement sur ton téléphone.`
-            : "Commande créée. Confirme le paiement sur ton téléphone.",
-        );
-        if (data.order_id) {
-          window.setTimeout(() => {
-            window.location.assign(
-              `/checkout/retour?status=pending&order_id=${data.order_id}`,
-            );
-          }, 1200);
-        }
-      } else {
-        setMessage(
-          data.order_id
+            : "Commande créée. Confirme le paiement sur ton téléphone."
+          : data.order_id
             ? `Commande #${data.order_id} enregistrée. Paiement à la livraison.`
             : "Commande enregistrée.",
-        );
-        if (data.order_id) {
-          window.setTimeout(() => {
-            window.location.assign(
-              `/checkout/retour?status=success&order_id=${data.order_id}`,
-            );
-          }, 900);
-        }
+      );
+
+      if (nextUrl) {
+        window.setTimeout(() => {
+          window.location.assign(nextUrl);
+        }, isUnitech ? 1200 : 900);
       }
     } catch (error) {
       setMessage(
@@ -185,19 +187,21 @@ export default function CheckoutPage() {
           >
             <section className="space-y-3">
               <h2 className="text-[11px] font-medium tracking-[0.16em] text-muted uppercase">
-                Livraison
+                Coordonnées
               </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 <input
                   name="first_name"
                   required
                   placeholder="Prénom"
+                  autoComplete="given-name"
                   className={fieldClass}
                 />
                 <input
                   name="last_name"
                   required
                   placeholder="Nom"
+                  autoComplete="family-name"
                   className={fieldClass}
                 />
               </div>
@@ -206,47 +210,25 @@ export default function CheckoutPage() {
                 type="email"
                 required
                 placeholder="Email"
+                autoComplete="email"
                 className={fieldClass}
-              />
-              <input
-                name="phone"
-                placeholder="Téléphone (contact)"
-                className={fieldClass}
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
               />
               <input
                 name="address_1"
                 required
                 placeholder="Adresse"
+                autoComplete="street-address"
                 className={fieldClass}
               />
-              <div className="grid gap-3 sm:grid-cols-3">
-                <input
-                  name="city"
-                  required
-                  placeholder="Ville"
-                  className={fieldClass}
-                />
-                <input
-                  name="postcode"
-                  required
-                  placeholder="Code postal"
-                  className={fieldClass}
-                />
-                <input
-                  name="country"
-                  defaultValue="SN"
-                  required
-                  placeholder="Pays"
-                  className={fieldClass}
-                />
-              </div>
-              <textarea
-                name="note"
-                rows={3}
-                placeholder="Note"
+              <input
+                name="phone"
+                type="tel"
+                required
+                placeholder="Numéro de téléphone"
+                autoComplete="tel"
                 className={fieldClass}
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
               />
 
               <button

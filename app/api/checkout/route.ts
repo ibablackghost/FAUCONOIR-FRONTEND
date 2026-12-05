@@ -16,9 +16,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const billing = body.billing_address;
+    const shipping =
+      body.shipping_address ??
+      (() => {
+        const { email: _email, ...rest } = billing;
+        return rest;
+      })();
+
     const result = await checkout({
       ...body,
-      shipping_address: body.shipping_address ?? body.billing_address,
+      billing_address: billing,
+      shipping_address: shipping,
     });
 
     return NextResponse.json(result);
