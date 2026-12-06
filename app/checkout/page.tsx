@@ -12,9 +12,9 @@ import { TopBar } from "@/components/layout/TopBar";
 import {
   UNITECHPAY_COUNTRIES,
   UNITECHPAY_GATEWAY_ID,
-  UNITECHPAY_SN_METHODS,
   buildUnitechPayPaymentData,
   listAvailableGateways,
+  methodsForCountry,
   type UnitechPayCountryCode,
 } from "@/lib/payments";
 import {
@@ -27,22 +27,34 @@ import { toCheckoutAddresses } from "@/lib/woocommerce/checkout-address";
 const fieldClass =
   "w-full border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink";
 
+function minLocalDigits(country: UnitechPayCountryCode) {
+  return country === "CI" ? 8 : 9;
+}
+
 export default function CheckoutPage() {
   const { cart, refresh } = useCart();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [gateway, setGateway] = useState<string>("");
-  const [mmMethod, setMmMethod] = useState(UNITECHPAY_SN_METHODS[0].value);
   const [phoneCountry, setPhoneCountry] =
     useState<UnitechPayCountryCode>("SN");
+  const [mmMethod, setMmMethod] = useState(
+    () => methodsForCountry("SN")[0].value,
+  );
   const [phoneLocal, setPhoneLocal] = useState("");
+  const [mmOtp, setMmOtp] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const items = cart?.items ?? [];
 
   const selectedCountry =
     UNITECHPAY_COUNTRIES.find((c) => c.code === phoneCountry) ??
     UNITECHPAY_COUNTRIES[0];
+
+  const mmMethods = useMemo(
+    () => methodsForCountry(phoneCountry),
+    [phoneCountry],
+  );
 
   const gateways = useMemo(
     () => listAvailableGateways(cart?.payment_methods),
@@ -59,14 +71,21 @@ export default function CheckoutPage() {
     }
   }, [gateways, gateway]);
 
+  useEffect(() => {
+    if (!mmMethods.some((m) => m.value === mmMethod)) {
+      setMmMethod(mmMethods[0].value);
+      setMmOtp("");
+    }
+  }, [mmMethods, mmMethod]);
+
   const selectedMm = useMemo(
-    () =>
-      UNITECHPAY_SN_METHODS.find((m) => m.value === mmMethod) ??
-      UNITECHPAY_SN_METHODS[0],
-    [mmMethod],
+    () => mmMethods.find((m) => m.value === mmMethod) ?? mmMethods[0],
+    [mmMethods, mmMethod],
   );
 
   const isUnitech = gateway === UNITECHPAY_GATEWAY_ID;
+  const needsOtp = Boolean(selectedMm?.needsOtp);
+  const localMin = minLocalDigits(phoneCountry);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -81,17 +100,35 @@ export default function CheckoutPage() {
     }
 
     const billingPhone = contactPhone.trim();
-    if (billingPhone.replace(/\D/g, "").length < 9) {
-      setMessage("Saisis un numéro de téléphone valide (9 chiffres, ex. 77…).");
+    if (billingPhone.replace(/\D/g, "").length < localMin) {
+      setMessage(
+        `Saisis un numéro de téléphone valide (${localMin}+ chiffres).`,
+      );
       setPending(false);
       return;
     }
 
-    const mmPhone =
-      phoneLocal.replace(/\D/g, "").length >= 9 ? phoneLocal : billingPhone;
+    const mmDigits = phoneLocal.replace(/\D/g, "");
+    const mmPhone = mmDigits.length >= localMin ? phoneLocal : billingPhone;
 
-    if (isUnitech && selectedMm.needsPhone && mmPhone.replace(/\D/g, "").length < 9) {
-      setMessage("Saisis un numéro Mobile Money valide (9 chiffres, ex. 77…).");
+    if (
+      isUnitech &&
+      selectedMm.needsPhone &&
+      mmPhone.replace(/\D/g, "").length < localMin
+    ) {
+      setMessage(
+        phoneCountry === "CI"
+          ? "Saisis un numéro Mobile Money ivoirien valide (ex. 07 00 00 00 00)."
+          : "Saisis un numéro Mobile Money valide (9 chiffres, ex. 77…).",
+      );
+      setPending(false);
+      return;
+    }
+
+    if (isUnitech && needsOtp && mmOtp.replace(/\D/g, "").length < 4) {
+      setMessage(
+        "Saisis le code OTP Orange Money (compose #144*82# sur ton téléphone).",
+      );
       setPending(false);
       return;
     }
@@ -117,6 +154,7 @@ export default function CheckoutPage() {
                 method: selectedMm.value,
                 country: phoneCountry,
                 phoneLocal: mmPhone,
+                otp: needsOtp ? mmOtp : undefined,
               })
             : undefined,
         }),
@@ -337,31 +375,77 @@ export default function CheckoutPage() {
 
                 {isUnitech ? (
                   <div className="mt-5 border-t border-line pt-5">
-                    <p className="text-[11px] tracking-[0.14em] text-muted uppercase">
+                    <label
+                      htmlFor="mm-country"
+                      className="text-[11px] tracking-[0.14em] text-muted uppercase"
+                    >
+                      Pays Mobile Money
+                    </label>
+                    <div className="relative mt-2 flex max-w-[280px] items-center gap-2 border border-line bg-bg-soft px-2.5">
+                      <CountryFlag code={selectedCountry.code} size={22} />
+                      <select
+                        id="mm-country"
+                        aria-label="Pays Mobile Money"
+                        value={phoneCountry}
+                        onChange={(e) => {
+                          setPhoneCountry(
+                            e.target.value as UnitechPayCountryCode,
+                          );
+                          setPhoneLocal("");
+                          setMmOtp("");
+                        }}
+                        className="min-w-0 flex-1 cursor-pointer appearance-none bg-transparent py-3 pr-5 text-sm font-medium text-ink outline-none"
+                      >
+                        {UNITECHPAY_COUNTRIES.map((country) => (
+                          <option key={country.code} value={country.code}>
+                            {country.label}
+                          </option>
+                        ))}
+                      </select>
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute right-2 text-[9px] text-ink"
+                      >
+                        ▾
+                      </span>
+                    </div>
+
+                    <p className="mt-5 text-[11px] tracking-[0.14em] text-muted uppercase">
                       Opérateur
                     </p>
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      {UNITECHPAY_SN_METHODS.map((option) => {
+                    <div
+                      className={`mt-3 grid gap-2 ${
+                        mmMethods.length > 3 ? "grid-cols-2" : "grid-cols-3"
+                      }`}
+                    >
+                      {mmMethods.map((option) => {
                         const active = option.value === mmMethod;
                         return (
                           <button
                             key={option.value}
                             type="button"
-                            onClick={() => setMmMethod(option.value)}
+                            onClick={() => {
+                              setMmMethod(option.value);
+                              setMmOtp("");
+                            }}
                             className={`flex flex-col items-center gap-2 border px-2 py-3 transition ${
                               active
                                 ? "border-ink ring-1 ring-ink"
                                 : "border-line hover:border-ink/40"
                             }`}
                           >
-                            <span className="relative h-11 w-11 overflow-hidden rounded-md">
-                              <Image
-                                src={option.logo}
-                                alt={option.label}
-                                fill
-                                sizes="44px"
-                                className="object-cover"
-                              />
+                            <span className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-md bg-bg-soft text-xs font-medium tracking-wide uppercase">
+                              {option.logo ? (
+                                <Image
+                                  src={option.logo}
+                                  alt={option.label}
+                                  fill
+                                  sizes="44px"
+                                  className="object-cover"
+                                />
+                              ) : (
+                                option.label.slice(0, 3)
+                              )}
                             </span>
                             <span className="text-center text-[10px] leading-tight font-medium tracking-wide uppercase">
                               {option.label}
@@ -380,38 +464,17 @@ export default function CheckoutPage() {
                           Numéro Mobile Money
                         </label>
                         <div className="mt-2 flex max-w-[340px] items-stretch gap-2">
-                          <div className="relative flex shrink-0 items-center gap-2 border border-line bg-bg-soft px-2.5">
-                            <CountryFlag
-                              code={selectedCountry.code}
-                              size={22}
-                            />
-                            <select
-                              aria-label="Pays du numéro"
-                              value={phoneCountry}
-                              onChange={(e) =>
-                                setPhoneCountry(
-                                  e.target.value as UnitechPayCountryCode,
-                                )
-                              }
-                              className="min-w-[6.5rem] cursor-pointer appearance-none bg-transparent py-3 pr-4 text-sm font-medium text-ink outline-none"
-                            >
-                              {UNITECHPAY_COUNTRIES.map((country) => (
-                                <option key={country.code} value={country.code}>
-                                  {country.label}
-                                </option>
-                              ))}
-                            </select>
-                            <span
-                              aria-hidden
-                              className="pointer-events-none absolute right-2 text-[9px] text-ink"
-                            >
-                              ▾
-                            </span>
-                          </div>
+                          <span className="flex shrink-0 items-center border border-line bg-bg-soft px-3 text-sm text-muted">
+                            +{selectedCountry.dial}
+                          </span>
                           <input
                             id="mm-phone"
                             inputMode="numeric"
-                            placeholder="77 000 00 00"
+                            placeholder={
+                              phoneCountry === "CI"
+                                ? "07 00 00 00 00"
+                                : "77 000 00 00"
+                            }
                             className="min-w-0 flex-1 border border-line bg-white px-3 py-3 text-sm outline-none"
                             value={phoneLocal}
                             onChange={(e) => setPhoneLocal(e.target.value)}
@@ -424,6 +487,30 @@ export default function CheckoutPage() {
                         Un QR Orange Money s&apos;affichera après confirmation.
                       </p>
                     )}
+
+                    {needsOtp ? (
+                      <div className="mt-4">
+                        <label
+                          htmlFor="mm-otp"
+                          className="text-[11px] tracking-[0.12em] text-muted uppercase"
+                        >
+                          Code OTP Orange Money
+                        </label>
+                        <input
+                          id="mm-otp"
+                          inputMode="numeric"
+                          placeholder="Code reçu (#144*82#)"
+                          className="mt-2 w-full max-w-[340px] border border-line bg-white px-3 py-3 text-sm outline-none"
+                          value={mmOtp}
+                          onChange={(e) => setMmOtp(e.target.value)}
+                          required
+                        />
+                        <p className="mt-2 text-xs text-muted">
+                          Compose <span className="font-medium">#144*82#</span>{" "}
+                          pour générer le code, puis saisis-le ici.
+                        </p>
+                      </div>
+                    ) : null}
                   </div>
                 ) : null}
 

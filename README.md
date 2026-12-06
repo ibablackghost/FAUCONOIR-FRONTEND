@@ -30,4 +30,7 @@ Le checkout headless utilise le gateway Woo **`unitechpay_gateway`**.
 3. Configure le **webhook** affiché sur [pay.unitech.sn](https://pay.unitech.sn)  
 4. Devise boutique = **XOF**
 
-Le front envoie Wave / Orange QR / Max It + numéro, puis redirige vers l’URL de paiement renvoyée par Woo.
+Le front envoie la méthode adaptée au pays + numéro (et OTP Orange Money CI), puis redirige vers l’URL de paiement renvoyée par Woo.
+
+- **SN** : `wave`, `orange_qr`, `orange_maxit`
+- **CI** : `wave_money`, `orange_money` (OTP `#144*82#`), `mtn_money`, `moov`

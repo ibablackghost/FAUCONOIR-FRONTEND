@@ -6,10 +6,11 @@ export type UnitechPayMethod = {
   label: string;
   hint: string;
   needsPhone: boolean;
-  logo: string;
+  needsOtp?: boolean;
+  logo?: string;
 };
 
-/** Méthodes Sénégal alignées sur le plugin WooCommerce. */
+/** Méthodes Sénégal (API locale Unitech). */
 export const UNITECHPAY_SN_METHODS: UnitechPayMethod[] = [
   {
     value: "wave",
@@ -34,18 +35,73 @@ export const UNITECHPAY_SN_METHODS: UnitechPayMethod[] = [
   },
 ];
 
+/**
+ * Méthodes Côte d'Ivoire (Bictorys / intl).
+ * Valeurs exactes du plugin : wave_money, orange_money, mtn_money, moov.
+ */
+export const UNITECHPAY_CI_METHODS: UnitechPayMethod[] = [
+  {
+    value: "wave_money",
+    label: "Wave",
+    hint: "Wave Côte d'Ivoire",
+    needsPhone: true,
+    logo: "/brand/wave.png",
+  },
+  {
+    value: "orange_money",
+    label: "Orange Money",
+    hint: "OTP requis (#144*82#)",
+    needsPhone: true,
+    needsOtp: true,
+    logo: "/brand/OM.png",
+  },
+  {
+    value: "mtn_money",
+    label: "MTN MoMo",
+    hint: "Mobile Money MTN",
+    needsPhone: true,
+  },
+  {
+    value: "moov",
+    label: "Moov Money",
+    hint: "Moov Côte d'Ivoire",
+    needsPhone: true,
+  },
+];
+
 export const UNITECHPAY_COUNTRIES = [
   { code: "SN", dial: "221", label: "Sénégal", flagSrc: "/brand/flag-sn.svg" },
-  { code: "CI", dial: "225", label: "Côte d'Ivoire", flagSrc: "/brand/flag-ci.svg" },
+  {
+    code: "CI",
+    dial: "225",
+    label: "Côte d'Ivoire",
+    flagSrc: "/brand/flag-ci.svg",
+  },
 ] as const;
 
-export type UnitechPayCountryCode = (typeof UNITECHPAY_COUNTRIES)[number]["code"];
+export type UnitechPayCountryCode =
+  (typeof UNITECHPAY_COUNTRIES)[number]["code"];
+
+export function methodsForCountry(
+  country: string,
+): UnitechPayMethod[] {
+  return country.toUpperCase() === "CI"
+    ? UNITECHPAY_CI_METHODS
+    : UNITECHPAY_SN_METHODS;
+}
 
 export function dialCodeForCountry(country: string): string {
   const found = UNITECHPAY_COUNTRIES.find(
     (c) => c.code === country.toUpperCase(),
   );
   return found?.dial ?? "221";
+}
+
+export function unitechNeedsOtp(country: string, method: string): boolean {
+  return (
+    method === "orange_money" &&
+    ["CI", "BF"].includes(country.toUpperCase())
+  );
 }
 
 export function buildUnitechPayPaymentData(input: {
@@ -55,8 +111,17 @@ export function buildUnitechPayPaymentData(input: {
   otp?: string;
 }): { key: string; value: string }[] {
   const country = (input.country || "SN").toUpperCase();
-  const local = (input.phoneLocal || "").replace(/\D/g, "");
+  let local = (input.phoneLocal || "").replace(/\D/g, "");
   const dial = dialCodeForCountry(country);
+
+  // Si le client a collé l'indicatif, on le retire du local
+  if (dial && local.startsWith(dial) && local.length > 9) {
+    local = local.slice(dial.length);
+  }
+  if (local.startsWith("00" + dial)) {
+    local = local.slice(2 + dial.length);
+  }
+
   const composed = local ? `+${dial}${local}` : "";
 
   return [
