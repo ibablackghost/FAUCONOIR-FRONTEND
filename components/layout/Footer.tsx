@@ -16,7 +16,7 @@ const COLUMNS = [
     title: "Service client",
     links: [
       { href: "/compte", label: "Mon compte" },
-      { href: "/checkout", label: "Commander" },
+      { href: "/checkout", label: "Précommander" },
       { href: "/panier", label: "Suivre une commande" },
       { href: "/compte", label: "Retours" },
     ],

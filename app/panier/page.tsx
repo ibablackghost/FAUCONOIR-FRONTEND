@@ -120,7 +120,7 @@ export default function PanierPage() {
                 items.length ? "" : "pointer-events-none opacity-40"
               }`}
             >
-              Commander
+              Précommander
             </Link>
           </aside>
         </div>

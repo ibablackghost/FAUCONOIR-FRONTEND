@@ -148,7 +148,7 @@ export function CartDrawer() {
                   onClick={() => setOpen(false)}
                   className="hb-btn w-full"
                 >
-                  Commander
+                  Précommander
                 </Link>
               </div>
             </div>
