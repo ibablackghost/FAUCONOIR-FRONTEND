@@ -17,6 +17,10 @@ npm run dev
 
 Ouvre [http://localhost:3000](http://localhost:3000).
 
+### Déploiement Hostinger / Linux ancien
+
+Le build utilise **Webpack** (`next build --webpack`) car Turbopack/SWC natif exige une GLIBC récente. Sur l’hébergeur, configure aussi `WOOCOMMERCE_URL` et `MALI_DEPOSIT_PHONE` dans les variables d’environnement.
+
 ## Parcours
 
 Accueil · Boutique · Fiche produit · Panier · Checkout · Compte
