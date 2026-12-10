@@ -1,6 +1,16 @@
-import { Mail } from "lucide-react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+
+const SOCIAL_LINKS = [
+  {
+    href: "https://www.tiktok.com/@fauconoir.officiel",
+    label: "TikTok",
+  },
+  {
+    href: "https://www.instagram.com/fauconoir.officiel",
+    label: "Instagram",
+  },
+] as const;
 
 const COLUMNS = [
   {
@@ -68,72 +78,51 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="grid gap-8 border-b border-white/15 py-10 lg:grid-cols-[1.1fr_1.9fr] lg:items-end">
-          <div>
-            <label
-              htmlFor="newsletter"
-              className="text-[11px] font-medium tracking-[0.16em] text-white/70 uppercase"
-            >
-              Newsletter
-            </label>
-            <p className="mt-2 text-sm text-white/50">
-              Nouveautés et éditions limitées.
-            </p>
-          </div>
-          <div className="flex w-full max-w-xl border border-white/25">
-            <input
-              id="newsletter"
-              type="email"
-              placeholder="Votre email"
-              className="min-w-0 flex-1 bg-transparent px-4 py-3.5 text-sm text-white outline-none placeholder:text-white/40"
-            />
-            <button
-              type="button"
-              className="shrink-0 bg-white px-6 text-[11px] font-medium tracking-[0.14em] text-ink uppercase transition hover:bg-white/90"
-            >
-              OK
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-5 pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-5 border-t border-white/15 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-white/45">
             © {new Date().getFullYear()} FAUCONOIR. Tous droits réservés.
           </p>
           <div className="flex items-center gap-4">
-            <a
-              href="mailto:hello@fauconoir.com"
-              aria-label="Email"
-              className="flex h-9 w-9 items-center justify-center border border-white/20 text-white/80 transition hover:border-white hover:text-white"
-            >
-              <Mail className="h-4 w-4" strokeWidth={1.5} />
-            </a>
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Instagram"
-              className="flex h-9 w-9 items-center justify-center border border-white/20 text-white/80 transition hover:border-white hover:text-white"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-4 w-4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                aria-hidden="true"
+            {SOCIAL_LINKS.map((social) => (
+              <a
+                key={social.href}
+                href={social.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={social.label}
+                className="flex h-9 w-9 items-center justify-center border border-white/20 text-white/80 transition hover:border-white hover:text-white"
               >
-                <rect x="3" y="3" width="18" height="18" rx="5" />
-                <circle cx="12" cy="12" r="4" />
-                <circle
-                  cx="17.5"
-                  cy="6.5"
-                  r="0.8"
-                  fill="currentColor"
-                  stroke="none"
-                />
-              </svg>
-            </a>
+                {social.label === "TikTok" ? (
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.16 8.16 0 0 0 4.77 1.52V6.76a4.85 4.85 0 0 1-1-.07z" />
+                  </svg>
+                ) : (
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle
+                      cx="17.5"
+                      cy="6.5"
+                      r="0.8"
+                      fill="currentColor"
+                      stroke="none"
+                    />
+                  </svg>
+                )}
+              </a>
+            ))}
           </div>
         </div>
       </div>
