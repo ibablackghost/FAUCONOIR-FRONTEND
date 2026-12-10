@@ -35,9 +35,9 @@ Le front envoie la méthode adaptée au pays + numéro (et OTP Orange Money CI),
 - **SN** : `wave`, `orange_qr`, `orange_maxit`
 - **CI** : `wave_money`, `orange_money` (OTP `#144*82#`), `mtn_money`, `moov`
 
-## Mali — dépôt + paiement à la livraison
+## Mali — dépôt Mobile Money
 
-Pour le **Mali**, le checkout force le gateway Woo **`cod`** (paiement à la livraison). Le client indique son numéro Mobile Money et peut saisir une référence de dépôt ; une **note de commande** rappelle au gérant de **valider le dépôt avant expédition**.
+Pour le **Mali**, le client voit uniquement le **dépôt Mobile Money** (pas le libellé « paiement à la livraison »). Woo reçoit tout de même le gateway **`cod`** en arrière-plan. Une **note de commande** rappelle au gérant de **valider le dépôt avant expédition**.
 
 Dans `.env.local` :
 

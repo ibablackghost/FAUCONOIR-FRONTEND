@@ -68,10 +68,10 @@ export default function CheckoutPage() {
     [cart?.payment_methods],
   );
 
+  /** COD réservé au flux Mali (côté Woo), jamais affiché au client. */
   const visibleGateways = useMemo(() => {
-    if (!isMali) return gateways;
-    const cod = gateways.filter((g) => g.id === MALI_COD_GATEWAY_ID);
-    return cod.length > 0 ? cod : gateways;
+    if (isMali) return [];
+    return gateways.filter((g) => g.id !== MALI_COD_GATEWAY_ID);
   }, [gateways, isMali]);
 
   useEffect(() => {
@@ -81,6 +81,14 @@ export default function CheckoutPage() {
     }
     if (isMali && gateways.some((g) => g.id === MALI_COD_GATEWAY_ID)) {
       setGateway(MALI_COD_GATEWAY_ID);
+      return;
+    }
+    if (
+      !isMali &&
+      gateway === MALI_COD_GATEWAY_ID &&
+      visibleGateways.length > 0
+    ) {
+      setGateway(visibleGateways[0].id);
       return;
     }
     if (!gateways.some((g) => g.id === gateway)) {
@@ -111,7 +119,7 @@ export default function CheckoutPage() {
     : isUnitech
       ? "Payer avec UnitechPay"
       : isMali
-        ? "Précommander (Mali)"
+        ? "Précommander"
         : "Confirmer la commande";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -120,27 +128,18 @@ export default function CheckoutPage() {
     setMessage(null);
     const form = new FormData(event.currentTarget);
 
-    if (!gateway) {
+    const paymentMethod = isMali ? MALI_COD_GATEWAY_ID : gateway;
+
+    if (isMali && !gateways.some((g) => g.id === MALI_COD_GATEWAY_ID)) {
+      setMessage(
+        "Le dépôt Mali n'est pas disponible pour le moment. Contacte la boutique.",
+      );
+      setPending(false);
+      return;
+    }
+
+    if (!paymentMethod) {
       setMessage("Aucun moyen de paiement actif dans WooCommerce.");
-      setPending(false);
-      return;
-    }
-
-    if (isMali && gateway !== MALI_COD_GATEWAY_ID) {
-      setMessage(
-        "Pour le Mali, choisis le paiement à la livraison (dépôt à confirmer par la boutique).",
-      );
-      setPending(false);
-      return;
-    }
-
-    if (
-      isMali &&
-      !gateways.some((g) => g.id === MALI_COD_GATEWAY_ID)
-    ) {
-      setMessage(
-        "Active le paiement à la livraison (COD) dans WooCommerce pour les commandes Mali.",
-      );
       setPending(false);
       return;
     }
@@ -218,7 +217,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           billing_address,
           shipping_address,
-          payment_method: gateway,
+          payment_method: paymentMethod,
           payment_data: isUnitech
             ? buildUnitechPayPaymentData({
                 method: selectedMm.value,
@@ -263,10 +262,10 @@ export default function CheckoutPage() {
             : "Commande créée. Confirme le paiement sur ton téléphone."
           : isMali
             ? data.order_id
-              ? `Commande #${data.order_id} enregistrée en paiement à la livraison. Notre équipe vérifie ton dépôt avant l'envoi.`
+              ? `Commande #${data.order_id} enregistrée. Notre équipe vérifie ton dépôt avant l'envoi.`
               : "Commande enregistrée. Vérification du dépôt en cours."
             : data.order_id
-              ? `Commande #${data.order_id} enregistrée. Paiement à la livraison.`
+              ? `Commande #${data.order_id} enregistrée.`
               : "Commande enregistrée.",
       );
 
@@ -355,7 +354,13 @@ export default function CheckoutPage() {
 
               <button
                 type="submit"
-                disabled={pending || success || !gateway}
+                disabled={
+                  pending ||
+                  success ||
+                  (!isMali && !gateway) ||
+                  (isMali &&
+                    !gateways.some((g) => g.id === MALI_COD_GATEWAY_ID))
+                }
                 className="hb-btn mt-4 w-full disabled:opacity-40 lg:hidden"
               >
                 {submitLabel}
@@ -412,7 +417,7 @@ export default function CheckoutPage() {
                   <CountryFlag code={selectedCountry.code} size={22} />
                   <select
                     id="checkout-country"
-                    aria-label="Pays de livraison et paiement"
+                    aria-label="Pays"
                     value={phoneCountry}
                     onChange={(e) => {
                       setPhoneCountry(e.target.value as CheckoutCountryCode);
@@ -447,11 +452,8 @@ export default function CheckoutPage() {
                       <br />
                       2. Indique ton numéro et la référence si tu en as une.
                       <br />
-                      3. La commande part en{" "}
-                      <span className="font-medium text-ink">
-                        paiement à la livraison
-                      </span>{" "}
-                      : le gérant confirme le dépôt avant l&apos;expédition.
+                      3. Confirme ta précommande : le gérant valide ton dépôt
+                      avant l&apos;expédition.
                     </p>
                     {maliShopPhone ? (
                       <p className="mt-3 font-medium tracking-wide text-ink">
@@ -500,11 +502,13 @@ export default function CheckoutPage() {
                   </div>
                 ) : null}
 
-                {!visibleGateways.length ? (
+                {!isMali && !visibleGateways.length ? (
                   <p className="mt-4 border border-line bg-bg-soft px-4 py-3 text-xs text-muted">
                     Aucun moyen de paiement actif dans WooCommerce.
                   </p>
-                ) : (
+                ) : null}
+
+                {!isMali && visibleGateways.length > 0 ? (
                   <div className="mt-4 space-y-2">
                     {visibleGateways.map((option) => {
                       const active = option.id === gateway;
@@ -540,7 +544,7 @@ export default function CheckoutPage() {
                       );
                     })}
                   </div>
-                )}
+                ) : null}
 
                 {isUnitech ? (
                   <div className="mt-5 border-t border-line pt-5">
@@ -650,7 +654,13 @@ export default function CheckoutPage() {
 
                 <button
                   type="submit"
-                  disabled={pending || success || !gateway}
+                  disabled={
+                  pending ||
+                  success ||
+                  (!isMali && !gateway) ||
+                  (isMali &&
+                    !gateways.some((g) => g.id === MALI_COD_GATEWAY_ID))
+                }
                   className="hb-btn mt-6 hidden w-full disabled:opacity-40 lg:inline-flex"
                 >
                   {submitLabel}
