@@ -17,15 +17,9 @@ const nextConfig = {
       },
     ],
   },
-  // Dev local (Turbopack) — le build prod Hostinger utilise --webpack
+  // Le build prod (webpack) passe par PostCSS (@tailwindcss/postcss).
   turbopack: {
     root: rootDir,
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
   },
 };
 
