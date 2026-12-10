@@ -4,19 +4,17 @@ import Link from "next/link";
 const BLOCKS = [
   {
     href: "/boutique",
-    title: "Discipline",
-    subtitle: "L'ensemble FAUCONOIR",
+    label: "Découvrir l'ensemble FAUCONOIR",
     image: "/campaign/discipline-homme.jpg",
-    alt: "Homme portant la tunique et le jogger FAUCONOIR",
-    tone: "light" as const,
+    alt: "Jogger FAUCONOIR, lettrage vertical",
+    objectPosition: "object-[center_55%]",
   },
   {
     href: "/#heritage",
-    title: "Héritage",
-    subtitle: "Dozo · Afrique de l'Ouest",
-    image: "/campaign/heritage-homme.jpg",
-    alt: "Homme portant la tunique FAUCONOIR",
-    tone: "dark" as const,
+    label: "Notre histoire FAUCONOIR",
+    image: "/campaign/heritage-logo.jpg",
+    alt: "Logo FAUCONOIR, shooting studio",
+    objectPosition: "object-[center_40%]",
   },
 ];
 
@@ -25,8 +23,9 @@ export function CategoryCampaign() {
     <section className="mx-auto grid max-w-[1400px] md:grid-cols-2">
       {BLOCKS.map((block) => (
         <Link
-          key={block.title}
+          key={block.href}
           href={block.href}
+          aria-label={block.label}
           className="group relative block min-h-[520px] overflow-hidden bg-bg-soft"
         >
           <Image
@@ -34,26 +33,9 @@ export function CategoryCampaign() {
             alt={block.alt}
             fill
             sizes="50vw"
-            className="object-cover object-top transition duration-[900ms] ease-out group-hover:scale-[1.04]"
+            className={`object-cover transition duration-[900ms] ease-out group-hover:scale-[1.04] ${block.objectPosition}`}
           />
-          <div
-            className={`absolute inset-0 ${
-              block.tone === "dark"
-                ? "bg-gradient-to-t from-black/70 via-black/20 to-transparent"
-                : "bg-gradient-to-t from-black/55 via-transparent to-transparent"
-            }`}
-          />
-          <div className="absolute inset-x-0 bottom-0 p-8 text-white sm:p-10">
-            <p className="text-[11px] font-medium tracking-[0.22em] uppercase opacity-80">
-              {block.subtitle}
-            </p>
-            <p className="mt-2 text-3xl font-medium tracking-[0.08em] uppercase sm:text-4xl">
-              {block.title}
-            </p>
-            <p className="mt-4 text-[11px] font-medium tracking-[0.18em] uppercase underline underline-offset-4 opacity-0 transition duration-300 group-hover:opacity-100">
-              Découvrir
-            </p>
-          </div>
+          <div className="absolute inset-0 bg-black/0 transition duration-300 group-hover:bg-black/10" />
         </Link>
       ))}
     </section>

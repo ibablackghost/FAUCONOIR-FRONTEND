@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { productGalleryImageClass } from "@/lib/woocommerce/product-images";
 import type { WooProductImage } from "@/lib/woocommerce/types";
 
 type ProductGalleryProps = {
@@ -9,59 +10,91 @@ type ProductGalleryProps = {
   name: string;
 };
 
+const frameClass = "bg-white";
+
 export function ProductGallery({ images, name }: ProductGalleryProps) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const current = images[active] ?? images[0];
+
+  const scrollToIndex = useCallback((index: number) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(index, images.length - 1));
+    el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
+    setActive(clamped);
+  }, [images.length]);
+
+  const onScroll = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el || el.clientWidth <= 0) return;
+    const index = Math.round(el.scrollLeft / el.clientWidth);
+    setActive((prev) => (prev === index ? prev : index));
+  }, []);
 
   if (!images.length) {
     return (
-      <div className="flex aspect-[3/4] items-center justify-center bg-bg-soft text-sm text-muted">
+      <div
+        className={`flex aspect-[3/4] items-center justify-center ${frameClass} text-sm text-muted`}
+      >
         Pas d&apos;image
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row-reverse lg:gap-4">
-      <div className="relative aspect-[3/4] flex-1 overflow-hidden bg-[#ececec]">
-        {current?.src ? (
-          <Image
-            key={current.id}
-            src={current.src}
-            alt={current.alt || name}
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 58vw"
-            className="object-contain p-4 sm:p-8"
-          />
-        ) : null}
+    <div className="w-full">
+      <div className={`relative overflow-hidden ${frameClass}`}>
+        <div
+          ref={scrollerRef}
+          onScroll={onScroll}
+          className="flex aspect-[3/4] touch-pan-x snap-x snap-mandatory overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          aria-roledescription="carousel"
+          aria-label={`Photos de ${name}`}
+        >
+          {images.map((image, index) => (
+            <div
+              key={image.id}
+              className="relative h-full w-full shrink-0 snap-center snap-always"
+              aria-hidden={index !== active}
+            >
+              <div className="absolute inset-0 overflow-hidden">
+                <Image
+                  src={image.src}
+                  alt={image.alt || `${name} — vue ${index + 1}`}
+                  fill
+                  priority={index === 0}
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  draggable={false}
+                  className={productGalleryImageClass(index)}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {images.length > 1 ? (
-        <div className="flex gap-2 overflow-x-auto lg:w-20 lg:flex-col lg:overflow-visible">
+        <div
+          className="mt-4 flex items-center justify-center gap-2"
+          role="tablist"
+          aria-label="Navigation des photos"
+        >
           {images.map((image, index) => {
             const selected = index === active;
             return (
               <button
                 key={image.id}
                 type="button"
-                onClick={() => setActive(index)}
-                aria-label={`Vue ${index + 1}`}
-                aria-pressed={selected}
-                className={`relative aspect-square w-20 shrink-0 overflow-hidden bg-[#ececec] transition lg:w-full ${
+                role="tab"
+                aria-selected={selected}
+                aria-label={`Photo ${index + 1} sur ${images.length}`}
+                onClick={() => scrollToIndex(index)}
+                className={`h-2 rounded-full transition-all duration-300 ${
                   selected
-                    ? "ring-1 ring-ink ring-offset-2"
-                    : "opacity-70 hover:opacity-100"
+                    ? "w-6 bg-ink"
+                    : "w-2 bg-line hover:bg-muted"
                 }`}
-              >
-                <Image
-                  src={image.src}
-                  alt={image.alt || `${name} — vue ${index + 1}`}
-                  fill
-                  sizes="80px"
-                  className="object-contain p-1.5"
-                />
-              </button>
+              />
             );
           })}
         </div>

@@ -82,12 +82,11 @@ export const UNITECHPAY_COUNTRIES = [
 export type UnitechPayCountryCode =
   (typeof UNITECHPAY_COUNTRIES)[number]["code"];
 
-export function methodsForCountry(
-  country: string,
-): UnitechPayMethod[] {
-  return country.toUpperCase() === "CI"
-    ? UNITECHPAY_CI_METHODS
-    : UNITECHPAY_SN_METHODS;
+export function methodsForCountry(country: string): UnitechPayMethod[] {
+  const code = country.toUpperCase();
+  if (code === "CI") return UNITECHPAY_CI_METHODS;
+  if (code === "SN") return UNITECHPAY_SN_METHODS;
+  return [];
 }
 
 export function dialCodeForCountry(country: string): string {

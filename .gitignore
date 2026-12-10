@@ -44,3 +44,7 @@ yarn-error.log*
 next-env.d.ts
 
 wp-upload/
+
+# shooting sources (keep optimized files in public/campaign/)
+/public/shooting-dec-2026-temp/
+wetransfer_*.zip

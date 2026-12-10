@@ -25,7 +25,7 @@ export function Hero({ href = "/boutique" }: HeroProps) {
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[center_35%]"
+          className="object-cover object-[center_42%]"
         />
       </motion.div>
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/40" />
@@ -48,7 +48,7 @@ export function Hero({ href = "/boutique" }: HeroProps) {
           className="mt-6 max-w-lg text-sm font-light leading-relaxed text-white/88 sm:text-[15px]"
         >
           L&apos;ensemble FAUCONOIR : pensé pour ceux qui s&apos;entraînent avec
-          discipline. Inspiré du faucon. Forgé par l&apos;héritage Dozo.
+          discipline.
         </motion.p>
         <motion.div
           initial={{ opacity: 0, y: 10 }}

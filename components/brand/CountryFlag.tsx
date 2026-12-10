@@ -1,5 +1,5 @@
 type CountryFlagProps = {
-  code: "SN" | "CI";
+  code: "SN" | "CI" | "ML";
   className?: string;
   size?: number;
 };
@@ -7,6 +7,7 @@ type CountryFlagProps = {
 const FLAGS = {
   SN: { src: "/brand/flag-sn.svg", alt: "Sénégal" },
   CI: { src: "/brand/flag-ci.svg", alt: "Côte d'Ivoire" },
+  ML: { src: "/brand/flag-ml.svg", alt: "Mali" },
 } as const;
 
 export function CountryFlag({

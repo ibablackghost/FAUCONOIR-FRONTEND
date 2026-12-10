@@ -10,12 +10,19 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { TopBar } from "@/components/layout/TopBar";
 import {
-  UNITECHPAY_COUNTRIES,
+  CHECKOUT_COUNTRIES,
+  MALI_COD_GATEWAY_ID,
+  defaultCityForCountry,
+  isMaliDepositCountry,
+  minPhoneDigits,
+  type CheckoutCountryCode,
+} from "@/lib/checkout-countries";
+import { buildMaliCustomerNote, getMaliDepositPhone } from "@/lib/mali-deposit";
+import {
   UNITECHPAY_GATEWAY_ID,
   buildUnitechPayPaymentData,
   listAvailableGateways,
   methodsForCountry,
-  type UnitechPayCountryCode,
 } from "@/lib/payments";
 import {
   decodeHtmlEntities,
@@ -27,10 +34,6 @@ import { toCheckoutAddresses } from "@/lib/woocommerce/checkout-address";
 const fieldClass =
   "w-full border border-line bg-white px-4 py-3 text-sm outline-none focus:border-ink";
 
-function minLocalDigits(country: UnitechPayCountryCode) {
-  return country === "CI" ? 8 : 9;
-}
-
 export default function CheckoutPage() {
   const { cart, refresh } = useCart();
   const [pending, setPending] = useState(false);
@@ -38,7 +41,8 @@ export default function CheckoutPage() {
   const [success, setSuccess] = useState(false);
   const [gateway, setGateway] = useState<string>("");
   const [phoneCountry, setPhoneCountry] =
-    useState<UnitechPayCountryCode>("SN");
+    useState<CheckoutCountryCode>("SN");
+  const [maliDepositRef, setMaliDepositRef] = useState("");
   const [mmMethod, setMmMethod] = useState(
     () => methodsForCountry("SN")[0].value,
   );
@@ -48,8 +52,11 @@ export default function CheckoutPage() {
   const items = cart?.items ?? [];
 
   const selectedCountry =
-    UNITECHPAY_COUNTRIES.find((c) => c.code === phoneCountry) ??
-    UNITECHPAY_COUNTRIES[0];
+    CHECKOUT_COUNTRIES.find((c) => c.code === phoneCountry) ??
+    CHECKOUT_COUNTRIES[0];
+
+  const isMali = isMaliDepositCountry(phoneCountry);
+  const maliShopPhone = getMaliDepositPhone();
 
   const mmMethods = useMemo(
     () => methodsForCountry(phoneCountry),
@@ -61,17 +68,28 @@ export default function CheckoutPage() {
     [cart?.payment_methods],
   );
 
+  const visibleGateways = useMemo(() => {
+    if (!isMali) return gateways;
+    const cod = gateways.filter((g) => g.id === MALI_COD_GATEWAY_ID);
+    return cod.length > 0 ? cod : gateways;
+  }, [gateways, isMali]);
+
   useEffect(() => {
     if (!gateways.length) {
       setGateway("");
       return;
     }
-    if (!gateways.some((g) => g.id === gateway)) {
-      setGateway(gateways[0].id);
+    if (isMali && gateways.some((g) => g.id === MALI_COD_GATEWAY_ID)) {
+      setGateway(MALI_COD_GATEWAY_ID);
+      return;
     }
-  }, [gateways, gateway]);
+    if (!gateways.some((g) => g.id === gateway)) {
+      setGateway(visibleGateways[0]?.id ?? gateways[0].id);
+    }
+  }, [gateways, gateway, isMali, visibleGateways]);
 
   useEffect(() => {
+    if (!mmMethods.length) return;
     if (!mmMethods.some((m) => m.value === mmMethod)) {
       setMmMethod(mmMethods[0].value);
       setMmOtp("");
@@ -83,9 +101,18 @@ export default function CheckoutPage() {
     [mmMethods, mmMethod],
   );
 
-  const isUnitech = gateway === UNITECHPAY_GATEWAY_ID;
+  const isUnitech =
+    gateway === UNITECHPAY_GATEWAY_ID && !isMali;
   const needsOtp = Boolean(selectedMm?.needsOtp);
-  const localMin = minLocalDigits(phoneCountry);
+  const localMin = minPhoneDigits(phoneCountry);
+
+  const submitLabel = pending
+    ? "Traitement…"
+    : isUnitech
+      ? "Payer avec UnitechPay"
+      : isMali
+        ? "Précommander (Mali)"
+        : "Confirmer la commande";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,6 +122,25 @@ export default function CheckoutPage() {
 
     if (!gateway) {
       setMessage("Aucun moyen de paiement actif dans WooCommerce.");
+      setPending(false);
+      return;
+    }
+
+    if (isMali && gateway !== MALI_COD_GATEWAY_ID) {
+      setMessage(
+        "Pour le Mali, choisis le paiement à la livraison (dépôt à confirmer par la boutique).",
+      );
+      setPending(false);
+      return;
+    }
+
+    if (
+      isMali &&
+      !gateways.some((g) => g.id === MALI_COD_GATEWAY_ID)
+    ) {
+      setMessage(
+        "Active le paiement à la livraison (COD) dans WooCommerce pour les commandes Mali.",
+      );
       setPending(false);
       return;
     }
@@ -133,13 +179,37 @@ export default function CheckoutPage() {
       return;
     }
 
+    const maliMmDigits = phoneLocal.replace(/\D/g, "");
+    if (isMali && maliMmDigits.length < localMin) {
+      setMessage(
+        "Saisis ton numéro Mobile Money Mali (8 chiffres) utilisé pour le dépôt.",
+      );
+      setPending(false);
+      return;
+    }
+
+    const maliPhoneForBilling =
+      isMali && maliMmDigits.length >= localMin
+        ? `+${selectedCountry.dial}${maliMmDigits}`
+        : billingPhone;
+
     const { billing_address, shipping_address } = toCheckoutAddresses({
       first_name: String(form.get("first_name") || ""),
       last_name: String(form.get("last_name") || ""),
       address_1: String(form.get("address_1") || ""),
       email: String(form.get("email") || ""),
-      phone: billingPhone,
+      phone: maliPhoneForBilling,
+      country: phoneCountry,
+      city: defaultCityForCountry(phoneCountry),
     });
+
+    const customerNote = isMali
+      ? buildMaliCustomerNote({
+          dial: selectedCountry.dial,
+          clientPhoneLocal: phoneLocal || contactPhone,
+          depositReference: maliDepositRef,
+        })
+      : undefined;
 
     try {
       const response = await fetch("/api/checkout", {
@@ -157,6 +227,7 @@ export default function CheckoutPage() {
                 otp: needsOtp ? mmOtp : undefined,
               })
             : undefined,
+          customer_note: customerNote,
         }),
       });
       const data = await response.json();
@@ -190,9 +261,13 @@ export default function CheckoutPage() {
           ? data.order_id
             ? `Commande #${data.order_id} créée. Confirme le paiement sur ton téléphone.`
             : "Commande créée. Confirme le paiement sur ton téléphone."
-          : data.order_id
-            ? `Commande #${data.order_id} enregistrée. Paiement à la livraison.`
-            : "Commande enregistrée.",
+          : isMali
+            ? data.order_id
+              ? `Commande #${data.order_id} enregistrée en paiement à la livraison. Notre équipe vérifie ton dépôt avant l'envoi.`
+              : "Commande enregistrée. Vérification du dépôt en cours."
+            : data.order_id
+              ? `Commande #${data.order_id} enregistrée. Paiement à la livraison.`
+              : "Commande enregistrée.",
       );
 
       if (nextUrl) {
@@ -283,11 +358,7 @@ export default function CheckoutPage() {
                 disabled={pending || success || !gateway}
                 className="hb-btn mt-4 w-full disabled:opacity-40 lg:hidden"
               >
-                {pending
-                  ? "Traitement…"
-                  : isUnitech
-                    ? "Payer avec UnitechPay"
-                    : "Confirmer la commande"}
+                {submitLabel}
               </button>
               {message ? (
                 <p
@@ -331,13 +402,111 @@ export default function CheckoutPage() {
                   Paiement
                 </h2>
 
-                {!gateways.length ? (
+                <label
+                  htmlFor="checkout-country"
+                  className="mt-2 text-[11px] tracking-[0.14em] text-muted uppercase"
+                >
+                  Pays
+                </label>
+                <div className="relative mt-2 flex max-w-[280px] items-center gap-2 border border-line bg-bg-soft px-2.5">
+                  <CountryFlag code={selectedCountry.code} size={22} />
+                  <select
+                    id="checkout-country"
+                    aria-label="Pays de livraison et paiement"
+                    value={phoneCountry}
+                    onChange={(e) => {
+                      setPhoneCountry(e.target.value as CheckoutCountryCode);
+                      setPhoneLocal("");
+                      setMmOtp("");
+                      setMaliDepositRef("");
+                    }}
+                    className="min-w-0 flex-1 cursor-pointer appearance-none bg-transparent py-3 pr-5 text-sm font-medium text-ink outline-none"
+                  >
+                    {CHECKOUT_COUNTRIES.map((country) => (
+                      <option key={country.code} value={country.code}>
+                        {country.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute right-2 text-[9px] text-ink"
+                  >
+                    ▾
+                  </span>
+                </div>
+
+                {isMali ? (
+                  <div className="mt-5 border border-line bg-bg-soft px-4 py-4 text-sm leading-relaxed text-ink">
+                    <p className="text-[11px] font-medium tracking-[0.14em] text-muted uppercase">
+                      Mali — dépôt puis validation
+                    </p>
+                    <p className="mt-2 text-muted">
+                      1. Effectue ton dépôt Mobile Money sur le numéro
+                      boutique ci-dessous.
+                      <br />
+                      2. Indique ton numéro et la référence si tu en as une.
+                      <br />
+                      3. La commande part en{" "}
+                      <span className="font-medium text-ink">
+                        paiement à la livraison
+                      </span>{" "}
+                      : le gérant confirme le dépôt avant l&apos;expédition.
+                    </p>
+                    {maliShopPhone ? (
+                      <p className="mt-3 font-medium tracking-wide text-ink">
+                        Dépôt : {maliShopPhone}
+                      </p>
+                    ) : (
+                      <p className="mt-3 text-xs text-danger">
+                        Numéro de dépôt non configuré (MALI_DEPOSIT_PHONE).
+                      </p>
+                    )}
+                    <div className="mt-4">
+                      <label
+                        htmlFor="mali-mm-phone"
+                        className="text-[11px] tracking-[0.12em] text-muted uppercase"
+                      >
+                        Ton numéro Mobile Money
+                      </label>
+                      <div className="mt-2 flex max-w-[340px] items-stretch gap-2">
+                        <span className="flex shrink-0 items-center border border-line bg-white px-3 text-sm text-muted">
+                          +{selectedCountry.dial}
+                        </span>
+                        <input
+                          id="mali-mm-phone"
+                          inputMode="numeric"
+                          placeholder="70 00 00 00"
+                          className="min-w-0 flex-1 border border-line bg-white px-3 py-3 text-sm outline-none"
+                          value={phoneLocal}
+                          onChange={(e) => setPhoneLocal(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                    <label
+                      htmlFor="mali-deposit-ref"
+                      className="mt-4 block text-[11px] tracking-[0.12em] text-muted uppercase"
+                    >
+                      Référence dépôt (optionnel)
+                    </label>
+                    <input
+                      id="mali-deposit-ref"
+                      placeholder="ID transaction Orange Money / Wave…"
+                      className="mt-2 w-full max-w-[340px] border border-line bg-white px-3 py-3 text-sm outline-none"
+                      value={maliDepositRef}
+                      onChange={(e) => setMaliDepositRef(e.target.value)}
+                    />
+                  </div>
+                ) : null}
+
+                {!visibleGateways.length ? (
                   <p className="mt-4 border border-line bg-bg-soft px-4 py-3 text-xs text-muted">
                     Aucun moyen de paiement actif dans WooCommerce.
                   </p>
                 ) : (
                   <div className="mt-4 space-y-2">
-                    {gateways.map((option) => {
+                    {visibleGateways.map((option) => {
                       const active = option.id === gateway;
                       return (
                         <button
@@ -375,42 +544,7 @@ export default function CheckoutPage() {
 
                 {isUnitech ? (
                   <div className="mt-5 border-t border-line pt-5">
-                    <label
-                      htmlFor="mm-country"
-                      className="text-[11px] tracking-[0.14em] text-muted uppercase"
-                    >
-                      Pays Mobile Money
-                    </label>
-                    <div className="relative mt-2 flex max-w-[280px] items-center gap-2 border border-line bg-bg-soft px-2.5">
-                      <CountryFlag code={selectedCountry.code} size={22} />
-                      <select
-                        id="mm-country"
-                        aria-label="Pays Mobile Money"
-                        value={phoneCountry}
-                        onChange={(e) => {
-                          setPhoneCountry(
-                            e.target.value as UnitechPayCountryCode,
-                          );
-                          setPhoneLocal("");
-                          setMmOtp("");
-                        }}
-                        className="min-w-0 flex-1 cursor-pointer appearance-none bg-transparent py-3 pr-5 text-sm font-medium text-ink outline-none"
-                      >
-                        {UNITECHPAY_COUNTRIES.map((country) => (
-                          <option key={country.code} value={country.code}>
-                            {country.label}
-                          </option>
-                        ))}
-                      </select>
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute right-2 text-[9px] text-ink"
-                      >
-                        ▾
-                      </span>
-                    </div>
-
-                    <p className="mt-5 text-[11px] tracking-[0.14em] text-muted uppercase">
+                    <p className="text-[11px] tracking-[0.14em] text-muted uppercase">
                       Opérateur
                     </p>
                     <div
@@ -519,11 +653,7 @@ export default function CheckoutPage() {
                   disabled={pending || success || !gateway}
                   className="hb-btn mt-6 hidden w-full disabled:opacity-40 lg:inline-flex"
                 >
-                  {pending
-                    ? "Traitement…"
-                    : isUnitech
-                      ? "Payer avec UnitechPay"
-                      : "Confirmer la commande"}
+                  {submitLabel}
                 </button>
                 {message ? (
                   <p

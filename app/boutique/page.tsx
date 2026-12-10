@@ -94,14 +94,15 @@ export default async function BoutiquePage({ searchParams }: BoutiquePageProps) 
     <SiteShell>
       <section className="relative h-[42vh] min-h-[280px] max-h-[420px] overflow-hidden bg-ink">
         <Image
-          src="/campaign/heritage-homme.jpg"
-          alt="Homme portant la tunique FAUCONOIR"
+          src="/campaign/heritage-logo.jpg"
+          alt="Logo FAUCONOIR sur la poitrine"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[center_20%] opacity-90"
+          className="object-cover object-[58%_42%]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/20 to-black/25" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-black/10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/15" />
         <div className="absolute inset-0 flex items-end">
           <div className="mx-auto w-full max-w-[1400px] px-4 pb-10 sm:px-8">
             <h1 className="text-4xl font-medium tracking-[0.1em] text-white uppercase sm:text-5xl">

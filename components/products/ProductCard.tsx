@@ -10,6 +10,10 @@ import {
   formatWooPrice,
   stripHtml,
 } from "@/lib/woocommerce/format";
+import {
+  PRODUCT_IMAGE_CARD_CLASS,
+  pickCardImages,
+} from "@/lib/woocommerce/product-images";
 import type { WooProduct } from "@/lib/woocommerce/types";
 
 type ProductCardProps = {
@@ -20,8 +24,7 @@ type ProductCardProps = {
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart();
   const [pending, setPending] = useState(false);
-  const image = product.images[0];
-  const hoverImage = product.images[1];
+  const { main: image, hover: hoverImage } = pickCardImages(product.images);
   const name = decodeHtmlEntities(product.name);
   const price = formatWooPrice(product.prices);
   const subtitle = stripHtml(
@@ -44,7 +47,7 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <article className="group flex h-full flex-col">
       <Link href={`/produit/${product.slug}`} className="flex h-full flex-col">
-        <div className="relative aspect-[3/4] overflow-hidden bg-[#f0f0f0]">
+        <div className="relative aspect-[3/4] overflow-hidden bg-white">
           {image?.src ? (
             <>
               <Image
@@ -52,7 +55,7 @@ export function ProductCard({ product }: ProductCardProps) {
                 alt={image.alt || name}
                 fill
                 sizes="(max-width: 768px) 50vw, 25vw"
-                className={`object-contain object-center p-4 transition duration-700 sm:p-6 ${
+                className={`${PRODUCT_IMAGE_CARD_CLASS} transition duration-700 ${
                   hoverImage?.src
                     ? "opacity-100 group-hover:opacity-0"
                     : "group-hover:scale-[1.03]"
@@ -64,7 +67,7 @@ export function ProductCard({ product }: ProductCardProps) {
                   alt={hoverImage.alt || name}
                   fill
                   sizes="(max-width: 768px) 50vw, 25vw"
-                  className="object-contain object-center p-4 opacity-0 transition duration-700 group-hover:opacity-100 sm:p-6"
+                  className={`${PRODUCT_IMAGE_CARD_CLASS} opacity-0 transition duration-700 group-hover:opacity-100`}
                 />
               ) : null}
             </>

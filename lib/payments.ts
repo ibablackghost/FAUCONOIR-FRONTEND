@@ -25,7 +25,8 @@ const GATEWAY_META: Record<string, Omit<GatewayOption, "id">> = {
   },
   cod: {
     title: "Paiement à la livraison",
-    description: "Payez en espèces à la réception de votre commande.",
+    description:
+      "Commande enregistrée en livraison — validation du dépôt par la boutique avant envoi (Mali) ou espèces à la réception.",
   },
   bacs: {
     title: "Virement bancaire",

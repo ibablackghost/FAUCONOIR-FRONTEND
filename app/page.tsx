@@ -1,4 +1,3 @@
-import { BrandStatement } from "@/components/home/BrandStatement";
 import { CategoryCampaign } from "@/components/home/CategoryCampaign";
 import { HeritageStory } from "@/components/home/HeritageStory";
 import { Hero } from "@/components/home/Hero";
@@ -23,7 +22,6 @@ export default async function HomePage() {
       <HeritageStory />
       <CategoryCampaign />
       <ProductRail products={products} error={error} />
-      <BrandStatement />
     </SiteShell>
   );
 }
