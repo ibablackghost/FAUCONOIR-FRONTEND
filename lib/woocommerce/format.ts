@@ -75,7 +75,7 @@ export function variationLabel(item: {
 }): string {
   const name = decodeHtmlEntities(item.name);
   return (item.variation ?? [])
-    .map((entry) => entry.value?.trim())
-    .filter((value): value is string => Boolean(value) && !name.includes(value))
+    .map((entry) => entry.value?.trim() ?? "")
+    .filter((value) => value.length > 0 && !name.includes(value))
     .join(" · ");
 }
