@@ -67,3 +67,15 @@ export function formatWooPrice(prices: {
 
   return formatted;
 }
+
+/** Taille (ou autre variation) absente du nom déjà affiché. */
+export function variationLabel(item: {
+  name: string;
+  variation?: { value?: string }[];
+}): string {
+  const name = decodeHtmlEntities(item.name);
+  return (item.variation ?? [])
+    .map((entry) => entry.value?.trim())
+    .filter((value): value is string => Boolean(value) && !name.includes(value))
+    .join(" · ");
+}

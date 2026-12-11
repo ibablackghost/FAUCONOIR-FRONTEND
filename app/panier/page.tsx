@@ -13,6 +13,7 @@ import { TopBar } from "@/components/layout/TopBar";
 import {
   decodeHtmlEntities,
   formatWooPrice,
+  variationLabel,
 } from "@/lib/woocommerce/format";
 
 export default function PanierPage() {
@@ -50,6 +51,7 @@ export default function PanierPage() {
             ) : (
               items.map((item) => {
                 const name = decodeHtmlEntities(item.name);
+                const size = variationLabel(item);
                 const image = item.images[0];
                 const atMax =
                   item.quantity >= (item.quantity_limits?.maximum ?? 99);
@@ -73,6 +75,11 @@ export default function PanierPage() {
                       <p className="text-sm font-medium tracking-wide uppercase">
                         {name}
                       </p>
+                      {size ? (
+                        <p className="mt-1 text-[11px] tracking-[0.12em] text-muted uppercase">
+                          Taille {size}
+                        </p>
+                      ) : null}
                       <p className="mt-2 text-sm text-muted">
                         {formatWooPrice(item.prices)}
                       </p>

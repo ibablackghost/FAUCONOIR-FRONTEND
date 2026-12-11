@@ -27,6 +27,7 @@ import {
 import {
   decodeHtmlEntities,
   formatWooPrice,
+  variationLabel,
 } from "@/lib/woocommerce/format";
 import { resolveCheckoutReturnUrl } from "@/lib/checkout-return";
 import { toCheckoutAddresses } from "@/lib/woocommerce/checkout-address";
@@ -380,19 +381,23 @@ export default function CheckoutPage() {
                   Commande
                 </h2>
                 <ul className="mt-5 space-y-4">
-                  {items.map((item) => (
+                  {items.map((item) => {
+                    const size = variationLabel(item);
+                    return (
                     <li
                       key={item.key}
                       className="flex justify-between gap-3 text-sm"
                     >
                       <span className="text-muted">
-                        {decodeHtmlEntities(item.name)} × {item.quantity}
+                        {decodeHtmlEntities(item.name)}
+                        {size ? ` · ${size}` : ""} × {item.quantity}
                       </span>
                       <span className="shrink-0 font-medium">
                         {formatWooPrice(item.prices)}
                       </span>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
                 <div className="mt-6 flex justify-between border-t border-line pt-4">
                   <span className="text-sm text-muted">Total</span>

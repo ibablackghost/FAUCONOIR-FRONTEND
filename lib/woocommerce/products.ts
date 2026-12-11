@@ -28,3 +28,8 @@ export async function getProductBySlug(slug: string): Promise<WooProduct | null>
 export async function getProductById(id: number): Promise<WooProduct> {
   return wooFetch<WooProduct>(`/products/${id}`);
 }
+
+export async function getProductsByIds(ids: number[]): Promise<WooProduct[]> {
+  if (ids.length === 0) return [];
+  return Promise.all(ids.map((id) => getProductById(id)));
+}

@@ -8,7 +8,7 @@ import {
   formatWooPrice,
   stripHtml,
 } from "@/lib/woocommerce/format";
-import { getProductBySlug } from "@/lib/woocommerce/products";
+import { getProductBySlug, getProductsByIds } from "@/lib/woocommerce/products";
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>;
@@ -27,6 +27,20 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const canBuy = product.is_purchasable && product.is_in_stock;
   const longCopy =
     description && description !== short ? description : null;
+  const variationProducts = await getProductsByIds(
+    (product.variations ?? []).map((variation) => variation.id),
+  );
+  const sizes = (product.variations ?? []).map((variation) => {
+    const details = variationProducts.find((item) => item.id === variation.id);
+    const label = variation.attributes.map((attribute) => attribute.value).join(" / ");
+    return {
+      id: variation.id,
+      label: label || details?.name || String(variation.id),
+      price: details ? formatWooPrice(details.prices) : price,
+      inStock: details?.is_in_stock ?? false,
+      purchasable: details?.is_purchasable ?? false,
+    };
+  });
 
   return (
     <SiteShell>
@@ -67,6 +81,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               price={price}
               inStock={product.is_in_stock}
               disabled={!canBuy}
+              sizes={sizes}
             />
           </div>
 

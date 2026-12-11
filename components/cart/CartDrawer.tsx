@@ -9,6 +9,7 @@ import { CartQtyControls } from "@/components/cart/CartQtyControls";
 import {
   decodeHtmlEntities,
   formatWooPrice,
+  variationLabel,
 } from "@/lib/woocommerce/format";
 import { useCart } from "./CartProvider";
 
@@ -81,6 +82,7 @@ export function CartDrawer() {
                 items.map((item) => {
                   const image = item.images[0];
                   const name = decodeHtmlEntities(item.name);
+                  const size = variationLabel(item);
                   const atMax =
                     item.quantity >= (item.quantity_limits?.maximum ?? 99);
                   return (
@@ -98,6 +100,11 @@ export function CartDrawer() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium">{name}</p>
+                        {size ? (
+                          <p className="mt-1 text-[11px] tracking-[0.12em] text-muted uppercase">
+                            Taille {size}
+                          </p>
+                        ) : null}
                         <p className="mt-1 text-sm text-muted">
                           {formatWooPrice(item.prices)}
                         </p>

@@ -20,11 +20,25 @@ export type WooProductPrices = {
   total_price?: string;
 };
 
+export type WooProductAttribute = {
+  id: number;
+  name: string;
+  taxonomy: string | null;
+  has_variations: boolean;
+  terms: { id: number; name: string; slug: string }[];
+};
+
+export type WooVariationRef = {
+  id: number;
+  attributes: { name: string; value: string }[];
+};
+
 export type WooProduct = {
   id: number;
   name: string;
   slug: string;
   permalink: string;
+  type?: string;
   short_description: string;
   description: string;
   on_sale: boolean;
@@ -33,6 +47,9 @@ export type WooProduct = {
   categories: { id: number; name: string; slug: string }[];
   is_in_stock: boolean;
   is_purchasable: boolean;
+  has_options?: boolean;
+  attributes?: WooProductAttribute[];
+  variations?: WooVariationRef[];
   stock_availability?: { text: string; class: string };
 };
 
@@ -95,6 +112,7 @@ export type WooCartItem = {
     multiple_of: number;
     editable: boolean;
   };
+  variation?: { attribute?: string; value?: string }[];
 };
 
 export type WooCart = {
