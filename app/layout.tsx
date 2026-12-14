@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Jost } from "next/font/google";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { SplashLoader } from "@/components/layout/SplashLoader";
+import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import "./globals.css";
 
 const jost = Jost({
@@ -27,6 +28,7 @@ export default function RootLayout({
         <CartProvider>
           <SplashLoader />
           {children}
+          <WhatsAppButton />
         </CartProvider>
       </body>
     </html>
